@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Реконструкции исторических памятников</title>
+
 <style>
 :root{--bg:#f3f4f6;--card:#fff;--primary:#2563eb;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--radius:16px;--shadow:0 10px 30px -5px rgba(0,0,0,.08)}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
 
-/* ===== Шапка на компьютере ===== */
 .topbar{background:var(--card);padding:30px 20px 26px;text-align:center;border-bottom:1px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,.04)}
 .topbar-flex { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .topbar-logo { height: 56px; width: auto; object-fit: contain; }
@@ -30,9 +30,30 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
 .sidebar-info .link{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sidebar-empty{color:var(--muted);font-style:italic;padding:12px;text-align:center;font-size:13px}
 
-.wrapper{max-width:100%;padding:0}
+.wrapper{max-width:100%;padding:0;display:flex;flex-direction:column;gap:24px}
 
-.controls{display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap}
+/* ===== Новая кнопка-баннер «Посмотреть альбомы» ===== */
+.albums-banner{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%);
+    color:#fff;padding:20px 28px;border-radius:var(--radius);
+    box-shadow:0 10px 30px -5px rgba(37,99,235,.35);
+    text-decoration:none;transition:.25s;overflow:hidden;position:relative;
+}
+.albums-banner:hover{transform:translateY(-2px);box-shadow:0 14px 40px -5px rgba(37,99,235,.5)}
+.albums-banner:active{transform:translateY(0)}
+.albums-banner-text h3{font-size:20px;font-weight:700;margin-bottom:4px}
+.albums-banner-text p{font-size:14px;opacity:.9;margin:0}
+.albums-banner-arrow{
+    font-size:32px;font-weight:700;flex-shrink:0;
+    width:52px;height:52px;border-radius:50%;
+    background:rgba(255,255,255,.2);
+    display:flex;align-items:center;justify-content:center;
+    transition:.25s;
+}
+.albums-banner:hover .albums-banner-arrow{background:rgba(255,255,255,.3);transform:translateX(4px)}
+
+.controls{display:flex;gap:12px;align-items:center;margin-bottom:0;flex-wrap:wrap}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;flex:1}
 .tab-btn{padding:10px 18px;border:1px solid var(--border);background:#fff;border-radius:10px;cursor:pointer;font-weight:500;font-size:14px;transition:.2s}
 .tab-btn:hover{border-color:var(--primary);color:var(--primary);transform:translateY(-1px)}
@@ -42,7 +63,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
 .btn-toggle{margin-left:auto;padding:10px 16px;border:1px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;font-size:13px;font-weight:500}
 .btn-toggle:hover{background:#f9fafb;border-color:var(--primary)}
 
-.nav-arrows{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:24px;padding:16px;background:var(--card);border-radius:12px;box-shadow:var(--shadow)}
+.nav-arrows{display:flex;align-items:center;justify-content:center;gap:16px;padding:16px;background:var(--card);border-radius:12px;box-shadow:var(--shadow)}
 .nav-btn{padding:10px 20px;border:1px solid var(--border);background:#fff;border-radius:10px;cursor:pointer;font-weight:500;font-size:14px;transition:.2s}
 .nav-btn:hover:not(:disabled){background:var(--primary);color:#fff;border-color:var(--primary)}
 .nav-btn:disabled{opacity:.3;cursor:not-allowed}
@@ -96,15 +117,12 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
     .sidebar-section{flex:1;min-width:260px}
 }
 
-/* ===== Мобильная версия ===== */
 .mobile-menu-btn,.native-links{display:none}
 @media(max-width:700px){
     .topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;background:var(--card);box-shadow:var(--shadow);padding:12px 14px;text-align:left;border-bottom:none}
     .topbar-flex { justify-content: flex-start; gap: 10px; }
     .topbar-logo { height: 36px; }
-    /* Скрываем второй логотип на мобильных, чтобы не загромождать экран */
     .topbar-flex .topbar-logo:last-child { display: none; }
-
     .topbar .head-titles{flex:1;min-width:0}
     .topbar-title{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none;letter-spacing:0; margin: 0;}
     .topbar-sub{margin-top:0;font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0}
@@ -119,11 +137,16 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
     .native-links a{display:flex;align-items:center;gap:10px;padding:13px 14px;background:var(--bg);border-radius:10px;border-left:4px solid var(--primary);text-decoration:none;color:var(--text);font-size:15px;font-weight:500}
     .native-links a:active{background:#e5e7eb}
 
-    .nav-arrows{padding:10px;margin-bottom:12px;gap:10px}
+    .albums-banner{padding:16px 18px;flex-direction:column;align-items:flex-start;gap:12px}
+    .albums-banner-text h3{font-size:17px}
+    .albums-banner-text p{font-size:13px}
+    .albums-banner-arrow{width:44px;height:44px;font-size:26px;align-self:flex-end}
+
+    .nav-arrows{padding:10px;gap:10px}
     .nav-btn{flex:1;padding:12px}
     .nav-counter{min-width:70px;font-size:14px}
 
-    .controls{margin-bottom:12px}
+    .controls{margin-bottom:0}
     .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
     .tabs::-webkit-scrollbar{display:none}
     .tab-btn{flex-shrink:0;padding:10px 14px;font-size:13px}
@@ -187,6 +210,15 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
 
     <main class="wrapper">
         <div class="error-banner" id="errorBanner"></div>
+
+        <!-- ===== НОВАЯ КНОПКА «ПОСМОТРЕТЬ АЛЬБОМЫ» ===== -->
+        <a href="albom/" class="albums-banner">
+            <div class="albums-banner-text">
+                <h3>📖 Посмотреть альбомы реконструкций</h3>
+                <p>Коллекция PDF-альбомов с подробными реконструкциями исторических памятников</p>
+            </div>
+            <div class="albums-banner-arrow">→</div>
+        </a>
 
         <div class="nav-arrows">
             <button class="nav-btn" id="navPrev">← Предыдущий</button>
