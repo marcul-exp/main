@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Альбомы реконструкций</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--primary:#2563eb;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--radius:16px;--shadow:0 10px 30px -5px rgba(0,0,0,.08)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+
+.topbar{background:var(--card);padding:30px 20px 26px;text-align:center;border-bottom:1px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,.04)}
+.topbar-flex { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.topbar-logo { height: 56px; width: auto; object-fit: contain; }
+.topbar-title{font-size:34px;font-weight:700;letter-spacing:.2px;color:var(--text); margin: 0;}
+.topbar-sub{margin-top:6px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px}
+
+.layout{display:grid;grid-template-columns:300px 1fr;gap:24px;max-width:1400px;margin:0 auto;padding:24px 20px}
+
+.sidebar{display:flex;flex-direction:column;gap:24px;align-self:start;position:sticky;top:24px}
+.sidebar-section{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.sidebar-section h2{font-size:17px;font-weight:600;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:8px}
+.sidebar-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.sidebar-item{display:flex;align-items:center;gap:10px;padding:11px 13px;background:var(--bg);border-radius:10px;border-left:4px solid var(--primary);transition:.2s;text-decoration:none;color:var(--text)}
+.sidebar-item:hover{background:#e5e7eb;transform:translateX(4px);border-left-color:#1d4ed8}
+.sidebar-emoji{font-size:20px;flex-shrink:0;width:28px;text-align:center}
+.sidebar-info{flex:1;min-width:0}
+.sidebar-info .name{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-info .link{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-empty{color:var(--muted);font-style:italic;padding:12px;text-align:center;font-size:13px}
+
+.wrapper{min-width:0;display:flex;flex-direction:column;gap:24px}
+
+.page-header{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px 32px;text-align:center}
+.page-header h1{font-size:28px;font-weight:700;margin-bottom:8px}
+.page-header p{color:var(--muted);font-size:15px}
+
+/* ===== Дерево альбомов (аккордеон) ===== */
+.albums-tree{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px 32px;display:flex;flex-direction:column;gap:12px}
+.albums-tree h2{font-size:22px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+
+.album-item{
+    border:1px solid var(--border);
+    border-radius:12px;
+    overflow:hidden;
+    background:var(--bg);
+    transition:.2s;
+}
+.album-item:hover{border-color:var(--primary)}
+.album-item.open{border-color:var(--primary);box-shadow:0 4px 14px rgba(37,99,235,.12)}
+
+.album-header{
+    width:100%;
+    display:flex;align-items:center;gap:14px;
+    padding:16px 20px;
+    background:transparent;border:none;cursor:pointer;
+    text-align:left;color:var(--text);
+    font-size:16px;font-weight:600;
+    transition:.2s;
+}
+.album-header:hover{background:rgba(37,99,235,.05)}
+.album-item.open .album-header{background:rgba(37,99,235,.08)}
+
+.album-icon{
+    width:44px;height:44px;border-radius:10px;
+    background:linear-gradient(135deg,#2563eb,#1d4ed8);
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:22px;flex-shrink:0;
+}
+.album-title{flex:1;min-width:0}
+.album-title-main{font-size:16px;font-weight:600;margin-bottom:2px}
+.album-title-sub{font-size:12px;color:var(--muted);font-weight:400}
+
+.album-arrow{
+    width:32px;height:32px;border-radius:50%;
+    background:#fff;border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;color:var(--primary);
+    transition:.3s;flex-shrink:0;
+}
+.album-item.open .album-arrow{transform:rotate(180deg);background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.album-content{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .4s cubic-bezier(.4,0,.2,1);
+}
+.album-content-inner{
+    padding:0 20px 20px 20px;
+    display:flex;flex-direction:column;gap:14px;
+}
+
+.pdf-container{
+    width:100%;
+    aspect-ratio: 4 / 5;
+    min-height:600px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+    background:#525659;
+    position:relative;
+}
+.pdf-container iframe{
+    width:100%;height:100%;border:none;display:block;
+}
+.pdf-loading{
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:14px;background:rgba(0,0,0,.3);
+}
+
+.download-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:12px 22px;
+    background:var(--primary);color:#fff;
+    border-radius:10px;text-decoration:none;
+    font-weight:600;font-size:15px;
+    transition:.2s;align-self:flex-start;
+    box-shadow:0 4px 12px rgba(37,99,235,.3);
+}
+.download-btn:hover{background:#1d4ed8;transform:translateY(-1px);box-shadow:0 6px 18px rgba(37,99,235,.4)}
+.download-btn:active{transform:translateY(0)}
+
+.back-link{
+    display:inline-flex;align-items:center;gap:8px;
+    color:var(--primary);text-decoration:none;
+    font-weight:500;font-size:14px;
+    padding:8px 0;align-self:flex-start;
+}
+.back-link:hover{text-decoration:underline}
+
+.albums-empty{
+    color:var(--muted);font-style:italic;
+    padding:40px 20px;text-align:center;
+    background:var(--bg);border-radius:12px;
+    border:1px dashed var(--border);
+}
+
+.error-banner{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:16px 20px;border-radius:12px;font-size:14px;display:none;line-height:1.6}
+.error-banner code{background:rgba(0,0,0,.05);padding:2px 6px;border-radius:4px;font-size:13px}
+
+@media(max-width:900px){
+    .layout{grid-template-columns:1fr;padding:16px}
+    .sidebar{position:static;flex-direction:row;flex-wrap:wrap}
+    .sidebar-section{flex:1;min-width:260px}
+}
+
+.mobile-menu-btn,.native-links{display:none}
+@media(max-width:700px){
+    .topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;background:var(--card);box-shadow:var(--shadow);padding:12px 14px;text-align:left;border-bottom:none}
+    .topbar-flex { justify-content: flex-start; gap: 10px; }
+    .topbar-logo { height: 36px; }
+    .topbar-flex .topbar-logo:last-child { display: none; }
+    .topbar .head-titles{flex:1;min-width:0}
+    .topbar-title{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none;letter-spacing:0; margin: 0;}
+    .topbar-sub{margin-top:0;font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0}
+    .mobile-menu-btn{display:block;flex-shrink:0;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:#fff;font-size:14px;font-weight:500;cursor:pointer;color:var(--text)}
+    .mobile-menu-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+    .layout{padding:12px;gap:12px}
+    .sidebar{display:none;flex-direction:column;gap:12px;position:static}
+    .sidebar.open{display:flex;position:fixed;top:60px;left:12px;right:12px;max-height:calc(100vh - 76px);overflow-y:auto;z-index:40;background:var(--bg);border-radius:var(--radius);box-shadow:0 12px 40px rgba(0,0,0,.25);padding:8px}
+    .sidebar-section{display:none}
+    .native-links{display:flex;flex-direction:column;gap:8px;list-style:none;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+    .native-links a{display:flex;align-items:center;gap:10px;padding:13px 14px;background:var(--bg);border-radius:10px;border-left:4px solid var(--primary);text-decoration:none;color:var(--text);font-size:15px;font-weight:500}
+    .native-links a:active{background:#e5e7eb}
+
+    .page-header{padding:18px 16px}
+    .page-header h1{font-size:20px;margin-bottom:4px}
+    .page-header p{font-size:13px}
+
+    .albums-tree{padding:18px 16px}
+    .albums-tree h2{font-size:18px}
+    .album-header{padding:14px 16px;gap:12px}
+    .album-icon{width:38px;height:38px;font-size:18px}
+    .album-title-main{font-size:15px}
+    .album-content-inner{padding:0 14px 16px 14px}
+    .pdf-container{min-height:500px;aspect-ratio:3/4}
+    .download-btn{width:100%;justify-content:center;font-size:14px;padding:12px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="topbar-flex">
+        <img src="../../logo.png" alt="Логотип" class="topbar-logo">
+        <div class="head-titles">
+            <div class="topbar-title">Альбомы реконструкций</div>
+            <div class="topbar-sub">Маркульская экспедиция · Абхазия</div>
+        </div>
+        <img src="../../logo.png" alt="Логотип" class="topbar-logo">
+    </div>
+    <button class="mobile-menu-btn" id="menuBtn" aria-label="Открыть меню">☰ Меню</button>
+</div>
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-section">
+            <h2>📂 Разделы</h2>
+            <ul class="sidebar-list" id="sectionsList">
+                <li class="sidebar-empty">Загрузка...</li>
+            </ul>
+        </div>
+
+        <div class="sidebar-section">
+            <h2>📱 Соцсети</h2>
+            <ul class="sidebar-list" id="socialsList">
+                <li class="sidebar-empty">Загрузка...</li>
+            </ul>
+        </div>
+
+        <ul class="native-links" id="nativeLinks"></ul>
+    </aside>
+
+    <main class="wrapper">
+        <div class="error-banner" id="errorBanner"></div>
+
+        <div class="page-header">
+            <h1>📖 Альбомы реконструкций</h1>
+            <p>Коллекция PDF-альбомов с подробными реконструкциями исторических памятников</p>
+        </div>
+
+        <div class="albums-tree">
+            <h2>🗂 Список альбомов</h2>
+            <a href="../" class="back-link">← Вернуться к реконструкциям</a>
+            <div id="albumsContainer">
+                <div class="albums-empty">Загрузка списка альбомов...</div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+const GITHUB_USER   = 'marcul-exp';
+const GITHUB_REPO   = 'main';
+const GITHUB_BRANCH = 'main';
+const FOLDER        = 'abh-hrams';
+const ALBUM_FOLDER  = 'albom';
+
+const RAW_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${GITHUB_BRANCH}`;
+
+async function fetchText(path) {
+    try {
+        const r = await fetch(`${RAW_URL}/${path}?t=${Date.now()}`);
+        return r.ok ? r.text() : null;
+    } catch { return null; }
+}
+
+function showError(msg) {
+    const el = document.getElementById('errorBanner');
+    el.innerHTML = msg;
+    el.style.display = 'block';
+}
+
+function parseCSV(text) {
+    if (!text) return [];
+    return text.split('\n').map(l => l.trim()).filter(Boolean)
+        .filter(l => !l.toLowerCase().startsWith('название;'))
+        .map(line => {
+            const parts = line.split(';');
+            const name = (parts[0] || '').trim();
+            const file = (parts[1] || '').trim();
+            return name && file ? { name, file } : null;
+        }).filter(Boolean);
+}
+
+function renderAlbums(albums) {
+    const container = document.getElementById('albumsContainer');
+    if (!albums.length) {
+        container.innerHTML = `<div class="albums-empty">📭 Альбомы пока не добавлены.<br><small>Добавьте записи в файл ${ALBUM_FOLDER}/albums.csv</small></div>`;
+        return;
+    }
+
+    container.innerHTML = albums.map((a, i) => {
+        const pdfUrl = `${ALBUM_FOLDER}/pdfi/${a.file}`;
+        return `
+        <div class="album-item" data-index="${i}">
+            <button class="album-header" aria-expanded="false">
+                <div class="album-icon">📕</div>
+                <div class="album-title">
+                    <div class="album-title-main">${a.name}</div>
+                    <div class="album-title-sub">${a.file}</div>
+                </div>
+                <div class="album-arrow">▼</div>
+            </button>
+            <div class="album-content">
+                <div class="album-content-inner">
+                    <div class="pdf-container">
+                        <div class="pdf-loading">Загрузка PDF…</div>
+                        <iframe src="" data-src="${pdfUrl}" title="${a.name}" loading="lazy"></iframe>
+                    </div>
+                    <a href="${pdfUrl}" download class="download-btn">⬇ Скачать PDF</a>
+                </div>
+            </div>
+        </div>
+        `;
+    }).join('');
+
+    // Навешиваем обработчики раскрытия
+    container.querySelectorAll('.album-item').forEach(item => {
+        const header = item.querySelector('.album-header');
+        const content = item.querySelector('.album-content');
+        const iframe = item.querySelector('iframe');
+        const loading = item.querySelector('.pdf-loading');
+
+        header.addEventListener('click', () => {
+            const isOpen = item.classList.contains('open');
+
+            // Закрываем все остальные (режим аккордеона — открыт только один)
+            container.querySelectorAll('.album-item.open').forEach(other => {
+                if (other !== item) {
+                    other.classList.remove('open');
+                    other.querySelector('.album-header').setAttribute('aria-expanded', 'false');
+                    other.querySelector('.album-content').style.maxHeight = '0px';
+                    // Очищаем src, чтобы освободить память
+                    const otherIframe = other.querySelector('iframe');
+                    const otherLoading = other.querySelector('.pdf-loading');
+                    if (otherIframe) otherIframe.src = '';
+                    if (otherLoading) otherLoading.style.display = 'flex';
+                }
+            });
+
+            if (isOpen) {
+                item.classList.remove('open');
+                header.setAttribute('aria-expanded', 'false');
+                content.style.maxHeight = '0px';
+                iframe.src = '';
+                loading.style.display = 'flex';
+            } else {
+                item.classList.add('open');
+                header.setAttribute('aria-expanded', 'true');
+                // Загружаем PDF только при первом открытии
+                if (!iframe.src || iframe.src === location.href) {
+                    iframe.src = iframe.dataset.src;
+                    iframe.addEventListener('load', () => {
+                        loading.style.display = 'none';
+                    }, { once: true });
+                }
+                // Вычисляем реальную высоту контента
+                content.style.maxHeight = content.scrollHeight + 1000 + 'px';
+            }
+        });
+    });
+}
+
+function parseLinks(text) {
+    if (!text) return [];
+    return text.split('\n').map(l => l.trim()).filter(Boolean)
+        .filter(l => !/^(название|ссылка|заголовок)/i.test(l))
+        .map(line => {
+            const parts = line.split(';');
+            const name = (parts[0] || '').trim();
+            const url  = (parts[1] || parts[0] || '').trim();
+            return name && url ? { name, url } : null;
+        }).filter(Boolean);
+}
+
+function renderSidebar(containerId, items, emoji) {
+    const c = document.getElementById(containerId);
+    if (!items.length) { c.innerHTML = `<li class="sidebar-empty">Список пуст</li>`; return; }
+    c.innerHTML = items.map(item => `
+        <li>
+            <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="sidebar-item">
+                <span class="sidebar-emoji">${emoji}</span>
+                <div class="sidebar-info">
+                    <div class="name">${item.name}</div>
+                    <div class="link">${item.url}</div>
+                </div>
+            </a>
+        </li>
+    `).join('');
+}
+
+const isMobile = () => window.innerWidth <= 700;
+
+function isInternalSite(url) {
+    try {
+        const u = new URL(url, location.href);
+        return u.hostname.endsWith('github.io') && u.pathname.startsWith('/main');
+    } catch { return false; }
+}
+
+function buildNativeLinks(items) {
+    const box = document.getElementById('nativeLinks');
+    if (!box) return;
+    if (!items.length) { box.innerHTML = '<li class="sidebar-empty">Список пуст</li>'; return; }
+    box.innerHTML = items.map(it => {
+        const attrs = isInternalSite(it.url) ? '' : ' target="_blank" rel="noopener noreferrer"';
+        return `<li><a href="${it.url}"${attrs}>${it.name}</a></li>`;
+    }).join('');
+}
+
+function setupMobile(allItems) {
+    buildNativeLinks(allItems);
+    const btn = document.getElementById('menuBtn');
+    const sidebar = document.getElementById('sidebar');
+    btn.onclick = () => {
+        const open = sidebar.classList.toggle('open');
+        btn.classList.toggle('active', open);
+        btn.textContent = open ? '✕ Закрыть' : '☰ Меню';
+    };
+}
+
+(async function init() {
+    // Загружаем список альбомов и данные сайдбара параллельно
+    const [albumsText, sectionsText, socialsText] = await Promise.all([
+        fetchText(`${FOLDER}/${ALBUM_FOLDER}/albums.csv`),
+        fetchText('sections.csv'),
+        fetchText('socials.csv')
+    ]);
+
+    const albums  = parseCSV(albumsText);
+    const sections = parseCSV(sectionsText);
+    const socials  = parseCSV(socialsText);
+
+    renderAlbums(albums);
+    renderSidebar('sectionsList', sections, '📂');
+    renderSidebar('socialsList',  socials,  '📱');
+    setupMobile([...sections, ...socials]);
+})();
+</script>
+</body>
+</html>
