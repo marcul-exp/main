@@ -35,7 +35,6 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
 .page-header h1{font-size:28px;font-weight:700;margin-bottom:8px}
 .page-header p{color:var(--muted);font-size:15px}
 
-/* ===== Дерево альбомов (аккордеон) ===== */
 .albums-tree{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px 32px;display:flex;flex-direction:column;gap:12px}
 .albums-tree h2{font-size:22px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:10px}
 
@@ -220,7 +219,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
         <div class="error-banner" id="errorBanner"></div>
 
         <div class="page-header">
-            <h1>📖 Альбомы реконструкций</h1>
+            <h1>📖 Альбомы чертежей</h1>
             <p>Коллекция PDF-альбомов с подробными чертежами реконструкций исторических памятников</p>
         </div>
 
@@ -241,12 +240,10 @@ const GITHUB_BRANCH = 'main';
 
 const RAW_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${GITHUB_BRANCH}`;
 
-// Пути от корня репозитория
 const ALBUMS_CSV_PATH = 'abh-hrams/albom/albums.csv';
 const SECTIONS_CSV_PATH = 'sections.csv';
 const SOCIALS_CSV_PATH = 'socials.csv';
 
-// Относительный путь к папке с PDF (страница лежит в abh-hrams/albom/, PDF — в abh-hrams/albom/pdfi/)
 const PDF_RELATIVE_DIR = 'pdfi/';
 
 async function fetchText(path) {
@@ -262,6 +259,21 @@ function showError(msg) {
     el.style.display = 'block';
 }
 
+// Парсер для albums.csv (формат: название;файл)
+function parseAlbumsCSV(text) {
+    if (!text) return [];
+    return text.split('\n').map(l => l.trim()).filter(Boolean)
+        .filter(l => !l.toLowerCase().startsWith('название;'))
+        .map(line => {
+            const parts = line.split(';');
+            const name = (parts[0] || '').trim();
+            const file = (parts[1] || '').trim();
+            return name && file ? { name, file } : null;
+        }).filter(Boolean);
+}
+
+// Парсер для sections.csv и socials.csv (формат: название;ссылка)
+// Тот же, что в оригинальном abh-hrams/index.html
 function parseCSV(text) {
     if (!text) return [];
     return text.split('\n').map(l => l.trim()).filter(Boolean)
@@ -269,8 +281,8 @@ function parseCSV(text) {
         .map(line => {
             const parts = line.split(';');
             const name = (parts[0] || '').trim();
-            const file = (parts[1] || '').trim(); // trim() убирает пробелы вроде " 1.pdf"
-            return name && file ? { name, file } : null;
+            const url  = (parts[1] || '').trim();
+            return name && url ? { name, url } : null;
         }).filter(Boolean);
 }
 
@@ -282,7 +294,6 @@ function renderAlbums(albums) {
     }
 
     container.innerHTML = albums.map((a, i) => {
-        // Относительный путь к PDF: страница в albom/, PDF в albom/pdfi/
         const pdfUrl = PDF_RELATIVE_DIR + encodeURIComponent(a.file);
         return `
         <div class="album-item" data-index="${i}">
@@ -307,7 +318,6 @@ function renderAlbums(albums) {
         `;
     }).join('');
 
-    // Навешиваем обработчики раскрытия
     container.querySelectorAll('.album-item').forEach(item => {
         const header = item.querySelector('.album-header');
         const content = item.querySelector('.album-content');
@@ -317,7 +327,6 @@ function renderAlbums(albums) {
         header.addEventListener('click', () => {
             const isOpen = item.classList.contains('open');
 
-            // Закрываем все остальные (режим аккордеона)
             container.querySelectorAll('.album-item.open').forEach(other => {
                 if (other !== item) {
                     other.classList.remove('open');
@@ -339,36 +348,21 @@ function renderAlbums(albums) {
             } else {
                 item.classList.add('open');
                 header.setAttribute('aria-expanded', 'true');
-                // Загружаем PDF только при первом открытии
                 if (!iframe.src || iframe.src === location.href) {
                     iframe.src = iframe.dataset.src;
                     iframe.addEventListener('load', () => {
                         loading.style.display = 'none';
                     }, { once: true });
-                    // Таймаут на случай, если load не сработает (404 и т.п.)
                     setTimeout(() => {
                         if (loading.style.display !== 'none') {
                             loading.textContent = 'Не удалось загрузить PDF';
                         }
                     }, 15000);
                 }
-                // Вычисляем реальную высоту контента
                 content.style.maxHeight = content.scrollHeight + 1000 + 'px';
             }
         });
     });
-}
-
-function parseLinks(text) {
-    if (!text) return [];
-    return text.split('\n').map(l => l.trim()).filter(Boolean)
-        .filter(l => !/^(название|ссылка|заголовок)/i.test(l))
-        .map(line => {
-            const parts = line.split(';');
-            const name = (parts[0] || '').trim();
-            const url  = (parts[1] || parts[0] || '').trim();
-            return name && url ? { name, url } : null;
-        }).filter(Boolean);
 }
 
 function renderSidebar(containerId, items, emoji) {
@@ -418,14 +412,13 @@ function setupMobile(allItems) {
 }
 
 (async function init() {
-    // Загружаем CSV-файлы по полным путям от корня репозитория
     const [albumsText, sectionsText, socialsText] = await Promise.all([
         fetchText(ALBUMS_CSV_PATH),
         fetchText(SECTIONS_CSV_PATH),
         fetchText(SOCIALS_CSV_PATH)
     ]);
 
-    const albums  = parseCSV(albumsText);
+    const albums  = parseAlbumsCSV(albumsText);
     const sections = parseCSV(sectionsText);
     const socials  = parseCSV(socialsText);
 
